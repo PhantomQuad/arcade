@@ -34,4 +34,8 @@ Arrows or WASD to move, Space to fire or launch, Enter to retry. Touch controls 
 npm test
 ```
 
-Needs a recent Node.js. Each game gets five simulated minutes of random button mashing, and the scoreboard is checked for ordering and ranking.
+Needs a recent Node.js. Each game gets five simulated minutes of random button mashing, the keyboard handling is checked for stuck keys, and the scoreboard for ordering and ranking.
+
+## Licence
+
+[MIT](LICENSE)
