@@ -134,6 +134,7 @@ export function createSnakeGame({ size, hud }) {
   }
 
   function reset() {
+    hud.newRun?.();
     score = 0;
     stage = 1;
     alive = true;
@@ -234,7 +235,7 @@ export function createSnakeGame({ size, hud }) {
 
   function segmentPos(i) {
     const curr = snake[i];
-    const prev = prevSnake[Math.max(0, i - 1)] || curr;
+    const prev = prevSnake[i] ?? prevSnake.at(-1);
     const t = Math.min(1, tickAcc / tickMs);
     let dx = curr.x - prev.x;
     let dy = curr.y - prev.y;

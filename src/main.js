@@ -45,6 +45,7 @@ if (!canvas || !dialog) {
 
   const scoreEntry = document.getElementById("score-entry");
   const nameInput = document.getElementById("score-name-input");
+  const scoreError = document.getElementById("score-error");
   const scoreSubmitBtn = document.getElementById("score-submit");
   const scoreSkipBtn = document.getElementById("score-skip");
   const scoreTable = document.getElementById("score-table");
@@ -58,7 +59,9 @@ if (!canvas || !dialog) {
     snake: { title: "Snake", accent: "#3ddb7a", hasLives: false },
   };
 
+  // Every run gets its own token, because the server accepts each one only once.
   let currentToken = null;
+  let run = 0;
   let currentGameKey = null;
   let pending = null;
 
@@ -74,23 +77,49 @@ if (!canvas || !dialog) {
     focusCanvas();
   }
 
+  // False once the player has moved on, so a slow reply cannot cover a new game.
+  const isCurrent = (id) => id === run && dialog.open;
+
+  function newRun() {
+    run += 1;
+    const id = run;
+    currentToken = null;
+    mintSession(currentGameKey).then((token) => {
+      if (id === run) currentToken = token;
+    });
+  }
+
+  function setScoreError(text) {
+    scoreError.textContent = text;
+    nameInput.removeAttribute("aria-invalid");
+  }
+
   async function showScoreTable(highlightRank) {
+    const id = run;
     const scores = await fetchTopScores(currentGameKey, 10);
+    if (!isCurrent(id)) return;
     scoreTableTitle.textContent = `Top scores: ${GAMES[currentGameKey]?.title ?? ""}`;
     renderScoreRows(scoreTableRows, scores, highlightRank);
     scoreEntry.hidden = true;
     scoreTable.hidden = false;
+    scoreTableCloseBtn.focus();
   }
 
   async function handleGameOver({ score, level }) {
     if (!currentToken || score <= 0) return;
-    const top = await fetchTopScores(currentGameKey, 10);
-    if (!top) return;
-    const qualifies = top.length < 10 || score > top[top.length - 1].score;
-    if (!qualifies) return;
-
-    pending = { score, level };
+    const id = run;
+    const token = currentToken;
+    // Hold the retry key while the board loads, or a quick Enter loses the score.
     engine.setLocked(true);
+    const top = await fetchTopScores(currentGameKey, 10);
+    if (!isCurrent(id)) return;
+    if (!top || (top.length >= 10 && score <= top[top.length - 1].score)) {
+      engine.setLocked(false);
+      return;
+    }
+
+    pending = { token, score, level };
+    setScoreError("");
     nameInput.value = localStorage.getItem(NAME_KEY) || "";
     scoreEntry.hidden = false;
     scoreTable.hidden = true;
@@ -104,6 +133,7 @@ if (!canvas || !dialog) {
     setLevel: (v) => (levelEl.textContent = String(v).padStart(2, "0")),
     setMessage: (v) => (messageEl.textContent = v),
     gameOver: (info) => handleGameOver(info),
+    newRun,
   };
 
   const factories = {
@@ -135,12 +165,11 @@ if (!canvas || !dialog) {
 
   let lastCoinButton = null;
 
-  async function openGame(key, sourceButton) {
+  function openGame(key, sourceButton) {
     const meta = GAMES[key];
     if (!meta) return;
     lastCoinButton = sourceButton || null;
     currentGameKey = key;
-    currentToken = null;
 
     titleEl.textContent = meta.title;
     titleEl.style.color = meta.accent;
@@ -157,8 +186,6 @@ if (!canvas || !dialog) {
     fitCanvas();
     engine.start(key);
     engine.bindKeyboard();
-
-    currentToken = await mintSession(key);
   }
 
   dialog.addEventListener("close", () => {
@@ -169,7 +196,8 @@ if (!canvas || !dialog) {
   });
 
   dialog.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter") return;
+    // A focused button already handles Enter itself.
+    if (e.key !== "Enter" || e.target.closest("button")) return;
     if (!scoreEntry.hidden) {
       e.preventDefault();
       scoreSubmitBtn.click();
@@ -179,22 +207,33 @@ if (!canvas || !dialog) {
     }
   });
 
-  window.addEventListener("resize", () => {
+  new ResizeObserver(() => {
     if (dialog.open) fitCanvas();
-  });
+  }).observe(screenEl);
 
   exitBtn.addEventListener("click", () => dialog.close());
 
   scoreSubmitBtn.addEventListener("click", async () => {
     const name = nameInput.value.trim().toUpperCase();
     if (!NAME_RE.test(name)) {
+      setScoreError("Enter 2 or 3 letters or numbers.");
+      nameInput.setAttribute("aria-invalid", "true");
       nameInput.focus();
       return;
     }
     localStorage.setItem(NAME_KEY, name);
-    const { score, level } = pending;
-    const result = await submitScore({ token: currentToken, name, score, level });
-    await showScoreTable(result.ok ? result.rank : null);
+    setScoreError("");
+    const id = run;
+    scoreSubmitBtn.disabled = true;
+    const result = await submitScore({ ...pending, name });
+    scoreSubmitBtn.disabled = false;
+    if (!isCurrent(id) || scoreEntry.hidden) return;
+    if (!result.ok) {
+      setScoreError(result.error || "Score not saved. Try again, or skip.");
+      scoreSubmitBtn.focus();
+      return;
+    }
+    await showScoreTable(result.rank);
   });
 
   scoreSkipBtn.addEventListener("click", () => {
@@ -224,6 +263,7 @@ if (!canvas || !dialog) {
   soundBtn.addEventListener("click", () => {
     sound.toggle();
     syncSoundLabel();
+    focusCanvas();
   });
   syncSoundLabel();
 }

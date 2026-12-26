@@ -94,6 +94,7 @@ export function createOnCallGame({ size, hud }) {
   const width = size;
   const height = size;
   let player, bullets, enemyBullets, enemies, firewalls, zeroDay, zeroDayTimer, particles;
+  const keys = new Set();
   let enemyDir, enemyStep, stepIntervalBase, stepTimer, score, lives, level, nextLifeAt, alive, cleared, shootCooldown, fireTimer;
   let walkFrame, dropAnim, spawnAnim, overTitle;
   const popups = createPopups();
@@ -166,6 +167,8 @@ export function createOnCallGame({ size, hud }) {
   }
 
   function reset() {
+    hud.newRun?.();
+    keys.clear();
     player = { x: width / 2 - PLAYER_W / 2, y: height - 40 };
     score = 0;
     lives = 3;
@@ -187,9 +190,10 @@ export function createOnCallGame({ size, hud }) {
   function awardScore(points) {
     score += points;
     hud.setScore(score);
-    if (score >= nextLifeAt && lives < MAX_LIVES) {
-      lives += 1;
+    // Milestones passed at full lives are used up, not saved for later.
+    while (score >= nextLifeAt) {
       nextLifeAt += LIFE_BONUS_STEP;
+      if (lives < MAX_LIVES) lives += 1;
       hud.setLives(lives);
     }
   }
@@ -203,7 +207,6 @@ export function createOnCallGame({ size, hud }) {
     hud.gameOver?.({ score, level });
   }
 
-  const keys = new Set();
   function keydown(e) {
     if (["ArrowLeft", "ArrowRight", "a", "A", "d", "D", " "].includes(e.key)) e.preventDefault();
     keys.add(e.key);
@@ -451,5 +454,5 @@ export function createOnCallGame({ size, hud }) {
   }
 
   reset();
-  return { name: "on-call", update, draw, keydown, keyup, onEnter, reset };
+  return { name: "on-call", update, draw, keydown, keyup, releaseKeys: () => keys.clear(), onEnter, reset };
 }

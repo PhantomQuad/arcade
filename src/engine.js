@@ -12,6 +12,7 @@ export function createEngine({ canvas, hud, factories }) {
 
   function loop(now) {
     if (!running) return;
+    // The first frame can be stamped slightly before start(), so never go below 0.
     const dt = Math.max(0, Math.min(48, now - last));
     last = now;
     if (!paused && current) {
@@ -42,6 +43,8 @@ export function createEngine({ canvas, hud, factories }) {
 
   function setPaused(v) {
     paused = v;
+    // A key let go while the page is hidden never sends its keyup.
+    if (v) current?.releaseKeys?.();
   }
 
   function setLocked(v) {
@@ -52,8 +55,8 @@ export function createEngine({ canvas, hud, factories }) {
     if (locked) return;
     current?.keydown?.({ key, preventDefault() {} });
   }
+  // Releases always get through, or a key held at game over stays stuck down.
   function release(key) {
-    if (locked) return;
     current?.keyup?.({ key });
   }
   function onEnter() {
@@ -72,10 +75,11 @@ export function createEngine({ canvas, hud, factories }) {
       current.onEnter?.();
       return;
     }
+    // Space presses a focused button, so leave it alone there.
+    if (e.key === " " && document.activeElement?.matches?.(INTERACTIVE)) return;
     current.keydown?.(e);
   }
   function keyupHandler(e) {
-    if (locked) return;
     current?.keyup?.(e);
   }
 

@@ -160,6 +160,8 @@ export function createLoadBalancerGame({ size, hud }) {
     };
   }
 
+  const keys = new Set();
+
   function resetBalls() {
     balls = [serveBall()];
   }
@@ -188,6 +190,8 @@ export function createLoadBalancerGame({ size, hud }) {
   }
 
   function reset() {
+    hud.newRun?.();
+    keys.clear();
     score = 0;
     lives = 3;
     level = 1;
@@ -293,7 +297,6 @@ export function createLoadBalancerGame({ size, hud }) {
     sound.split();
   }
 
-  const keys = new Set();
   function keydown(e) {
     if (["ArrowLeft", "ArrowRight", "a", "A", "d", "D", " "].includes(e.key)) e.preventDefault();
     keys.add(e.key);
@@ -718,5 +721,5 @@ export function createLoadBalancerGame({ size, hud }) {
   }
 
   reset();
-  return { name: "load-balancer", update, draw, keydown, keyup, onEnter, reset };
+  return { name: "load-balancer", update, draw, keydown, keyup, releaseKeys: () => keys.clear(), onEnter, reset };
 }

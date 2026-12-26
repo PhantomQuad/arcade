@@ -2,7 +2,7 @@
 
 Three small games in vanilla JavaScript, each drawn on a single `<canvas>`. No engine, no libraries, no build step.
 
-**[Play them on my site](https://nathanganderson.com/arcade)**, where the high scores are shared.
+**[Play them on my site](https://nathanganderson.com/arcade/)**, where the high scores are shared.
 
 ![On-Call, Load Balancer and Snake](docs/screenshot.png)
 
