@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arcade</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>The break room</h1>
+    <div class="cabinet-row">
+      <article class="cabinet" style="--accent: #ff4d94">
+        <h2>On-Call</h2>
+        <p>The incidents keep coming. Patch faster.</p>
+        <div class="score-plate" data-scores="on-call"></div>
+        <button class="coin-door" type="button" data-coin="on-call">Insert coin</button>
+      </article>
+      <article class="cabinet" style="--accent: #3dd6ff">
+        <h2>Load Balancer</h2>
+        <p>Bounce the ball. Keep traffic flowing.</p>
+        <div class="score-plate" data-scores="load-balancer"></div>
+        <button class="coin-door" type="button" data-coin="load-balancer">Insert coin</button>
+      </article>
+      <article class="cabinet" style="--accent: #3ddb7a">
+        <h2>Snake</h2>
+        <p>Queue jobs. Don't let the pipeline cross itself.</p>
+        <div class="score-plate" data-scores="snake"></div>
+        <button class="coin-door" type="button" data-coin="snake">Insert coin</button>
+      </article>
+    </div>
+  </main>
+
+<dialog id="arcade-play" class="play-overlay">
+  <div class="play-frame">
+    <div class="play-marquee">
+      <h2 id="play-title">On-Call</h2>
+      <div class="play-marquee-actions">
+        <button id="arcade-sound-toggle" type="button">SOUND: OFF</button>
+        <button id="play-exit" type="button" aria-label="Exit game">Exit</button>
+      </div>
+    </div>
+
+    <div class="play-hud">
+      <span>SCORE <b id="arcade-score">0000</b></span>
+      <span>LVL <b id="arcade-level">01</b></span>
+      <span id="play-lives-row">LIVES <b id="arcade-lives">***</b></span>
+    </div>
+
+    <div class="play-screen">
+      <div class="screen-frame">
+        <canvas id="arcade-canvas" width="480" height="480" tabindex="-1" aria-label="Game screen"></canvas>
+        <div class="scanlines" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <p id="arcade-message" class="play-message" role="status"></p>
+    <p class="play-controls">Arrows / WASD to move &middot; Space to fire or launch &middot; Enter to retry</p>
+
+    <div class="touch-deck" data-deck="on-call" hidden>
+      <button data-key="ArrowLeft" aria-label="Move left">&#9664;</button>
+      <button data-key="ArrowRight" aria-label="Move right">&#9654;</button>
+      <button class="deck-action" data-key=" " aria-label="Fire">Fire</button>
+    </div>
+    <div class="touch-deck" data-deck="load-balancer" hidden>
+      <button data-key="ArrowLeft" aria-label="Move left">&#9664;</button>
+      <button data-key="ArrowRight" aria-label="Move right">&#9654;</button>
+      <button class="deck-action" data-key=" " aria-label="Launch, release or fire">Launch</button>
+    </div>
+    <div class="touch-deck" data-deck="snake" hidden>
+      <div class="dpad">
+        <button data-key="ArrowUp" aria-label="Move up">&#9650;</button>
+        <button data-key="ArrowLeft" aria-label="Move left">&#9664;</button>
+        <button data-key="ArrowRight" aria-label="Move right">&#9654;</button>
+        <button data-key="ArrowDown" aria-label="Move down">&#9660;</button>
+      </div>
+    </div>
+
+    <div id="score-entry" class="score-overlay-panel" hidden>
+      <p class="score-panel-title">New high score</p>
+      <input
+        id="score-name-input"
+        class="score-name-input"
+        maxlength="3"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        pattern="[A-Za-z0-9]{2,3}"
+        placeholder="AAA"
+      />
+      <div class="score-panel-actions">
+        <button id="score-submit" type="button">Log it</button>
+        <button id="score-skip" type="button">Skip</button>
+      </div>
+    </div>
+
+    <div id="score-table" class="score-overlay-panel" hidden>
+      <p class="score-panel-title" id="score-table-title">Top scores</p>
+      <div id="score-table-rows" class="score-table-rows"></div>
+      <button id="score-table-close" type="button">Continue</button>
+    </div>
+  </div>
+</dialog>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
